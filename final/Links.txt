@@ -1,0 +1,14 @@
+GitHub Repository Link:
+https://github.com/<your-username>/MAC1_FinalProject_Group<Number>
+https://github.com/CodeJIb/MAC-1
+
+Overleaf Project Share Link:
+https://www.overleaf.com/project/6af19df003ca6c90d714e508/share#bb4e82c9764d23d7b2328576f79fa55844208d72db150782
+
+
+Kaggle Dataset Source:
+https://www.kaggle.com/datasets/aiexplorer77/gaming-vs-academic-performance
+License: CC0 Public Domain | Retrieved: November 28, 2026
+
+Orange Data Mining Workflow:
+GamingvsAcademicPerformance.ows — opened with Orange 3.x, requires Gaming_Academic_Performance.csv in the same directory.

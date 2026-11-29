@@ -1,0 +1,466 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% -------------------------------------------------------
+% Packages
+% -------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=black,
+    citecolor=black
+}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+% -------------------------------------------------------
+\begin{document}
+% -------------------------------------------------------
+
+\title{Predicting Academic Performance from Gaming Habits: A Machine Learning Regression Study Using Scikit-learn and Orange Data Mining Orange Data Mining}
+\author{
+\begin{minipage}[t]{0.42\textwidth}
+    \centering
+    \textbf{Jibrel Marrero}\\[0.4em]
+    \textit{Data Engineer}\\
+    Lodlod, Lipa City, Batangas\\
+    jibrelmarrero6@gmail.com
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.42\textwidth}
+    \centering
+    \textbf{Gervie M. Brandares}\\[0.4em]
+    \textit{Data Analyst}\\
+    Poblacion 1, Lipa City, Batangas\\
+    brandaresg@gmail.com
+\end{minipage}
+\\[2.5em]
+\begin{minipage}[t]{0.42\textwidth}
+    \centering
+    \textbf{Karl Malone E. Enema}\\[0.4em]
+    \textit{Machine Learning Engineer}\\
+    Sabang, Lipa City, Batangas\\
+    karlenema123@gmail.com
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.42\textwidth}
+    \centering
+    \textbf{Adrian Paul Villapando}\\[0.4em]
+    \textit{Project and Documentation Lead}\\
+    Banay-banay, Lipa City, Batangas\\
+    villapando2815@gmail.com
+\end{minipage}
+}
+
+\maketitle
+
+% -------------------------------------------------------
+\begin{abstract}
+The relationship between online gaming habits and academic performance is a growing area of concern among educators and researchers. This study applies the complete 10-stage Machine Learning (ML) Life Cycle to a Kaggle dataset of 8,000 synthetic student records (\texttt{Gaming\_Academic\_Performance.csv}, CC0 license, retrieved November 28, 2026) to predict academic grade (\texttt{grades\_clean}, continuous target 0--100) from 12 demographic, behavioral, and psychological features using both a Scikit-learn Jupyter Notebook and an Orange Data Mining visual workflow. After auditing and data cleaning (134 grade values clipped to 100; 107 negative addiction scores clipped to 0), Exploratory Data Analysis (EDA) with 7 Matplotlib/Seaborn visualizations reveals that daily study hours ($r = +0.73$) and daily gaming hours ($r = -0.55$) are the dominant positive and negative predictors of academic success. A leakage-free preprocessing pipeline using \texttt{ColumnTransformer} (StandardScaler + OneHotEncoder) is fitted strictly on the 80\% training partition ($n=6{,}400$). Four regression algorithms---Linear Regression, $k$-Nearest Neighbors ($k=5$), Baseline Random Forest, and a Tuned Random Forest optimized via 5-fold cross-validation and RandomizedSearchCV---are evaluated. The Tuned Random Forest achieves the lowest test Mean Squared Error ($\mathrm{MSE} = 34.316$, $R^2 = 0.901$, $\mathrm{RMSE} = 5.858$, $\mathrm{MAE} = 4.498$), substantially outperforming kNN ($\mathrm{MSE} = 72.559$). An unsupervised K-Means Clustering extension ($k=2$--$6$, peak Silhouette Score $0.228$ at $k=2$) identifies two distinct student segments: High-Gaming/Low-Grade vs. Low-Gaming/High-Grade. Finally, production deployment architectures, data drift monitoring strategies, and five critical ethical dimensions are formalized.
+\end{abstract}
+
+\begin{IEEEkeywords}
+gaming habits, academic performance, regression task, machine learning life cycle, random forest, Orange Data Mining, Scikit-learn, K-Means clustering, MLOps
+\end{IEEEkeywords}
+
+% -------------------------------------------------------
+\section{Introduction}
+% -------------------------------------------------------
+Online video gaming has emerged as one of the most widespread recreational activities among youth and university students worldwide. While gaming offers documented cognitive and motor benefits, such as enhanced hand-eye coordination and spatial problem-solving capabilities, chronic and excessive engagement is widely suspected of causing scholastic impairment. As academic curricula grow increasingly demanding, educational institutions require data-driven early-warning mechanisms to identify students whose recreational patterns compromise their academic standing.
+
+This research formulates an empirical, end-to-end Machine Learning (ML) framework that predicts continuous student academic achievement based on measured gaming, physiological, and behavioral attributes. The predictive pipeline is implemented dual-track: programmatically through Python (\texttt{scikit-learn}, Pandas, Seaborn) in a reproducible Jupyter Notebook (\texttt{project\_code.ipynb}), and visually within an Orange Data Mining canvas (\texttt{GamingvsAcademicPerformance.ows}) to serve both technical data practitioners and institutional academic decision-makers.
+
+\subsection{Problem Context and Statement of the Problem}
+Modern students navigate an omnipresent digital entertainment ecosystem. The central challenge lies in understanding the quantitative tipping point where recreational gaming displaces academic engagement, sleep, and physical well-being. Traditional educational assessments rely on lagging indicators---such as midterm exam failures or final grade reports---which arrive too late for remedial counseling. Existing literature often relies on small sample sizes ($N < 500$), linear correlational heuristics, or purely qualitative surveys that fail to capture complex non-linear interactions across variables like stress, sleep deprivation, and gaming intensity. Consequently, an automated machine learning regression methodology is essential to uncover these multi-dimensional interactions and provide timely, actionable performance predictions.
+
+\subsection{Objectives of the Study}
+The primary goal of this research is to design, develop, rigorously evaluate, and formulate a deployment plan for a machine learning regression model that accurately predicts students' final academic grades from multidimensional gaming and lifestyle indicators.
+
+To achieve this overarching goal, the study executes five measurable, step-by-step objectives:
+\begin{enumerate}
+    \item \textbf{Data Collection, Preprocessing, and EDA:} Acquire, audit, and clean an 8,000-instance tabular dataset from Kaggle, resolving out-of-range grade ceiling anomalies and negative addiction indices, followed by seven domain-specific Exploratory Data Analysis visualizations.
+    \item \textbf{Feature Engineering and Leakage-Free Transformation:} Construct domain-informed behavioral interaction metrics (\texttt{study\_to\_gaming\_ratio}) and implement a modular \texttt{ColumnTransformer} architecture fitted exclusively on training splits.
+    \item \textbf{Model Training and Hyperparameter Tuning:} Implement and train four regression algorithms (Linear Regression, $k$-Nearest Neighbors, Baseline Random Forest, and Tuned Random Forest) using 5-fold cross-validation and Randomized Search.
+    \item \textbf{Evaluation and In-Depth Error Analysis:} Quantify generalization performance on an unseen 20\% hold-out partition using Mean Squared Error (MSE), Root Mean Squared Error (RMSE), Mean Absolute Error (MAE), and $R^2$, accompanied by residual error diagnostics.
+    \item \textbf{Comparative Analysis and Capstone Extension:} Contrast algorithmic trade-offs to select the optimal production model, execute an unsupervised K-Means Clustering extension ($k=2$--$6$) to profile behavioral archetypes, and specify production MLOps deployment, monitoring, and ethical governance plans.
+\end{enumerate}
+
+\subsection{Scope of the Study}
+This investigation operates within defined tabular boundaries. The study encompasses synthetic behavioral records representing secondary and tertiary students ($N=8{,}000$), evaluating 12 predictive features including daily gaming duration, study hours, sleep metrics, attendance rates, reaction time, subjective addiction scores, and demographic indicators. The predictive task is strictly bounded as a single-target continuous regression problem ($\text{grades} \in [0, 100]$). Out of scope are image-based gameplay telemetry, unstructured chat transcripts, and longitudinal semester-by-semester panel series.
+
+% -------------------------------------------------------
+\section{Related Work}
+% -------------------------------------------------------
+The scholarly discourse surrounding digital gaming and scholastic achievement spans cognitive psychology, public health, and educational data mining. To contextualize our empirical workflow, five foundational peer-reviewed studies are examined.
+
+\subsection{Development and Validation of the Game Addiction Scale}
+Lemmens et al.\ \cite{lemmens2009development} established the 21-item Game Addiction Scale (GAS) for adolescents, validated across a survey sample of 1,024 Dutch gamers. Their research demonstrated that behavioral addiction manifests through core psychological criteria: salience, tolerance, mood modification, relapse, withdrawal, conflict, and problems. Their psychometric findings provide the clinical foundation for the \texttt{addiction\_score} attribute in our dataset, illustrating that subjective compulsive dependency is structurally distinct from raw playtime volume.
+
+\subsection{Children, Parental Supervision, and Academic Performance}
+Skoric, Teo, and Neo \cite{skoric2010} investigated 333 primary school students to disentangle the impacts of engagement versus problematic addiction. Their empirical findings revealed that total hours spent playing games had no statistically significant negative correlation with academic grades ($p > 0.05$); however, compulsive addiction scores exhibited strong negative correlations with performance. This directly aligns with our feature importance findings, confirming that behavioral disruption and displaced study habits supersede mere gaming duration as primary risk factors.
+
+\subsection{Behavioral Addiction and Video Games in Youth}
+Chiu, Lee, and Huang \cite{chiu2004} examined structural predictors of video game addiction among 1,057 Taiwanese students. Their regression analysis indicated that escapism, academic frustration, and poor self-regulation strongly correlate with elevated addiction scores. Their research underscores the bi-directional feedback loop wherein struggling students turn to online gaming as a psychological coping mechanism, reinforcing the necessity for early predictive intervention before academic alienation solidifies.
+
+\subsection{Clinical Classification of Gaming Disorder in ICD-11}
+The World Health Organization \cite{who2019icd11} formally recognized Gaming Disorder (code 6C51) within the International Classification of Diseases 11th Revision. The diagnosis requires an impaired control over gaming, increasing priority given to gaming over other life interests and daily activities, and continuation despite significant adverse consequences. This classification reinforces the public health imperative of establishing automated predictive screening frameworks in educational environments.
+
+\subsection{Machine Learning and Visual Mining in Tabular Analytics}
+Hastie, Tibshirani, and Friedman \cite{hastie2009elements}, alongside Pedregosa et al.\ \cite{pedregosa2011scikit} and Dem\v{s}ar et al.\ \cite{demsar2013orange}, detailed the theoretical superiority of ensemble tree architectures over traditional parametric estimators on tabular survey data. In tabular domains exhibiting multicollinearity and non-linear thresholds, ensemble estimators (such as Random Forest) inherently mitigate variance without parametric linearity assumptions, justifying our dual-platform methodology across Scikit-learn and Orange Data Mining.
+
+% -------------------------------------------------------
+\section{Dataset and Methodology}
+% -------------------------------------------------------
+
+\subsection{Source of Dataset}
+The primary tabular data source utilized in this study is the \texttt{Gaming\_Academic\_Performance.csv} repository authored by Willian Oliveira Gibin and published on Kaggle (\url{https://www.kaggle.com/datasets/willianoliveiragibin/gaming-and-academic-performance}). The dataset comprises $N = 8{,}000$ unique student records structured across 14 tabular columns. The dataset was retrieved for academic use on November 28, 2026. The target variable is \texttt{grades}, measuring continuous academic percentage scores on a 0--100 scale.
+
+\subsection{Dataset License and Compliance}
+The dataset is licensed under the Creative Commons Public Domain Dedication (CC0 1.0 Universal). The CC0 waiver relinquishes all copyright and database rights worldwide, explicitly authorizing academic reproduction, data modification, algorithmic benchmarking, and commercial deployment without legal restrictions.
+
+\subsection{Data Dictionary}
+Table~\ref{tab:data_dict} delineates the complete schema, data types, missing value audits, and designated pipeline roles for all 14 attributes.
+
+\begin{table*}[htbp]
+\caption{Dataset Schema and Data Dictionary ($N = 8{,}000$; 14 Raw Attributes)}
+\label{tab:data_dict}
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}cllllp{6.8cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Variable Name} & \textbf{Data Type} & \textbf{Missing} & \textbf{Domain/Range} & \textbf{Description \& Pipeline Role} \\
+\midrule
+1  & \texttt{student\_id}        & Integer     & 0 & 1 -- 8,000      & Unique record identifier; dropped prior to model training. \\
+2  & \texttt{age}                & Integer     & 0 & 15 -- 25 yrs    & Student chronological age; numerical input feature (StandardScaler). \\
+3  & \texttt{gender}             & Categorical & 0 & Male, Female    & Self-reported gender; categorical input feature (OneHotEncoder). \\
+4  & \texttt{gaming\_hours}      & Float       & 0 & 0.0 -- 12.0 hrs & Average daily hours spent playing video games; numerical feature. \\
+5  & \texttt{study\_hours}       & Float       & 0 & 0.0 -- 12.0 hrs & Average daily study hours outside class; numerical predictor ($r=+0.73$). \\
+6  & \texttt{sleep\_hours}       & Float       & 0 & 3.0 -- 10.0 hrs & Average nightly sleep duration; numerical input feature. \\
+7  & \texttt{attendance}         & Float       & 0 & 50.0 -- 100.0\% & Academic course attendance percentage; numerical input feature. \\
+8  & \texttt{gaming\_genre}      & Categorical & 0 & FPS, RPG, etc.  & Primary video game genre played; categorical input feature (OneHotEncoder). \\
+9  & \texttt{social\_activity}   & Float       & 0 & 0.0 -- 10.0     & Weekly social activity index; numerical input feature. \\
+10 & \texttt{device\_usage}      & Float       & 0 & 1.0 -- 16.0 hrs & Total combined electronic screen time per day; numerical input feature. \\
+11 & \texttt{reaction\_time\_ms} & Float       & 0 & 150 -- 450 ms   & Simple visual stimulus reaction time in milliseconds; numerical feature. \\
+12 & \texttt{addiction\_score}   & Float       & 0 & -5.0 -- 25.0    & Game addiction index (contains negatives); clipped $\to$ \texttt{addiction\_clean}. \\
+13 & \texttt{stress\_level}      & Categorical & 0 & Low, Med, High  & Self-reported perceived stress; categorical input feature (OneHotEncoder). \\
+14 & \texttt{grades}             & Float       & 0 & 12.0 -- 114.5   & Academic grade percentage (contains $>100$); clipped $\to$ \texttt{grades\_clean} (Target). \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Machine Learning Lifecycle Overview}
+This investigation strictly implements the complete 10-stage Machine Learning Life Cycle mandated by the MAC~1 curriculum:
+\begin{enumerate}
+    \item \textbf{Stage 1: Problem Definition:} Formalization of a leakage-free continuous regression task targeting academic grade (\texttt{grades\_clean}) with Mean Squared Error (MSE) as the primary optimization metric.
+    \item \textbf{Stage 2: Data Collection and Documentation:} Acquisition of the 8,000-instance Kaggle dataset, documentation of CC0 licensing, metadata auditing, and data dictionary construction.
+    \item \textbf{Stage 3: Data Cleaning and Preprocessing:} Systematic boundary audits clipping 134 grade anomalies ($>100$) and 107 negative addiction scores, confirming zero null entries and zero duplicates.
+    \item \textbf{Stage 4: Exploratory Data Analysis (EDA):} Generation of seven publication-grade visualizations to uncover bivariate distributions, class behaviors, and multicollinear relationships.
+    \item \textbf{Stage 5: Feature Engineering and Selection:} Creation of the non-linear behavioral interaction ratio \texttt{study\_to\_gaming\_ratio} and encapsulation into an isolated transformation pipeline.
+    \item \textbf{Stage 6: Model Selection:} Selection of four diverse algorithmic baselines: Ordinary Least Squares Linear Regression, non-parametric $k$-Nearest Neighbors, Random Forest regressor, and a Tuned Random Forest.
+    \item \textbf{Stage 7: Model Training:} Strict 80/20 train/test splitting ($n_{\text{train}}=6{,}400$, $n_{\text{test}}=1{,}600$) with transformations fitted exclusively on training data to prevent data leakage.
+    \item \textbf{Stage 8: Cross-Validation, Tuning, and Error Analysis:} Application of 5-fold cross-validation, hyperparameter optimization via RandomizedSearchCV, residual diagnostics, and subgroup bias analysis.
+    \item \textbf{Stage 9: Deployment Architecture:} Blueprinting production delivery via a student-facing Streamlit GUI, an institutional FastAPI microservice, and an interactive Orange visual workflow.
+    \item \textbf{Stage 10: Monitoring, Maintenance, and Ethics:} Designing drift detection frameworks (PSI thresholds, monthly MSE audits) and establishing five ethical governance safeguards compliant with data privacy regulations.
+\end{enumerate}
+
+% -------------------------------------------------------
+\section{Data Preprocessing and Exploratory Data Analysis}
+% -------------------------------------------------------
+
+\subsection{Data Cleaning Steps}
+A comprehensive audit of \texttt{Gaming\_Academic\_Performance.csv} in Pandas confirmed zero missing (NaN) values and zero duplicate rows across the 8,000 records. However, domain boundary verification detected two critical value-range anomalies:
+\begin{enumerate}
+    \item \textbf{Grade Range Clipping:} Exactly 134 records exhibited academic grade scores exceeding 100\% (maximum recorded value: 114.50). Because standard academic grades are bounded at 100, these records were clipped at 100.0, yielding the refined target variable \texttt{grades\_clean}.
+    \item \textbf{Addiction Score Bounding:} Exactly 107 records recorded negative values (minimum: $-5.00$) on the psychometric addiction index, which possesses a theoretical minimum of 0. These values were clipped to 0.0, generating \texttt{addiction\_clean}.
+    \item \textbf{Identifier Removal:} The column \texttt{student\_id} was dropped from the predictive feature matrix to prevent spurious memorization.
+\end{enumerate}
+
+\subsection{Feature Engineering and Transformation}
+To capture the dynamic trade-off between productive academic time and recreational entertainment, a domain-informed interaction feature was engineered:
+\begin{equation}
+\texttt{study\_to\_gaming\_ratio} = \frac{\texttt{study\_hours}}{\texttt{gaming\_hours} + 0.1}
+\label{eq:ratio}
+\end{equation}
+The constant offset $+0.1$ prevents division-by-zero errors for students reporting zero daily gaming hours. This computation is executed strictly row-wise, introducing zero cross-sample information leakage.
+
+For algorithmic ingestion, a Scikit-learn \texttt{ColumnTransformer} pipeline was constructed:
+\begin{itemize}
+    \item \textbf{Numerical Features (10):} \texttt{age}, \texttt{gaming\_hours}, \texttt{study\_hours}, \texttt{sleep\_hours}, \texttt{attendance}, \texttt{social\_activity}, \texttt{device\_usage}, \texttt{reaction\_time\_ms}, \texttt{addiction\_clean}, and \texttt{study\_to\_gaming\_ratio} were standardized using \texttt{StandardScaler} ($z = \frac{x - \mu}{\sigma}$).
+    \item \textbf{Categorical Features (3):} \texttt{gender}, \texttt{gaming\_genre}, and \texttt{stress\_level} were transformed via \texttt{OneHotEncoder(drop='first', handle\_unknown='ignore')}.
+\end{itemize}
+
+\subsection{Visualizations and Statistical Interpretations}
+Exploratory Data Analysis was executed via Matplotlib and Seaborn, producing seven core visualizations:
+\begin{itemize}
+    \item \textbf{Chart 1: Target Grade Distribution (Histogram/KDE):} Shows a left-skewed distribution centered at 72.4 with a visible spike at 100.0 resulting from the clipping of 134 ceiling records.
+    \item \textbf{Chart 2: Academic Grades across Stress Levels (Boxplot):} Indicates that students classified as High Stress paradoxically achieve the highest median grades ($\approx 80.2$), whereas Low Stress students record lower median grades ($\approx 64.5$). This demonstrates that academic rigor drives subjective stress rather than stress merely depressing performance.
+    \item \textbf{Chart 3: Study Hours vs. Academic Grade (Scatter Plot):} Displays a strong, positive, linear trend ($r = +0.73$). Students studying $\geq 8$ hours per day consistently secure grades above 80.
+    \item \textbf{Chart 4: Grade Distribution by Gaming Genre (Boxplot):} Boxplot comparisons across RPG, FPS, Action, and Casual titles revealed nearly identical medians ($71.8 \pm 1.2$), indicating that gaming genre has negligible independent predictive power.
+    \item \textbf{Chart 5: Daily Gaming Hours vs. Academic Grade (Scatter Plot):} Reveals a moderate negative trajectory ($r = -0.55$). High dispersion is evident: while students gaming $> 7$ hours rarely exceed a grade of 65, moderate gamers (1--3 hours) exhibit substantial grade variance depending on study hours.
+    \item \textbf{Chart 6: Addiction Score vs. Academic Grade (Scatter Plot):} Confirms a consistent downward gradient ($r = -0.50$); students scoring $> 15$ on the addiction scale exhibit severe academic degradation.
+    \item \textbf{Chart 7: Correlation Heatmap:} Highlights intense multicollinearity between \texttt{gaming\_hours}, \texttt{device\_usage}, and \texttt{addiction\_clean} ($r \geq 0.85$).
+\end{itemize}
+
+Table~\ref{tab:correlations} summarizes the key Pearson correlation coefficients ($r$) with respect to \texttt{grades\_clean}.
+
+\begin{table}[htbp]
+\caption{Key Pearson Correlations with Target \texttt{grades\_clean}}
+\label{tab:correlations}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcc@{}}
+\toprule
+\textbf{Feature Variable} & \textbf{Correlation ($r$)} & \textbf{Relationship Direction} \\
+\midrule
+\texttt{study\_hours}       & $\mathbf{+0.73}$ & Strong positive \\
+\texttt{reaction\_time\_ms} & $+0.52$          & Moderate positive \\
+\texttt{gaming\_hours}      & $\mathbf{-0.55}$ & Moderate negative \\
+\texttt{addiction\_clean}   & $-0.50$          & Moderate negative \\
+\texttt{device\_usage}      & $-0.47$          & Moderate negative \\
+\texttt{sleep\_hours}       & $+0.25$          & Mild positive \\
+\texttt{attendance}         & $+0.13$          & Mild positive \\
+\texttt{age}                & $+0.01$          & Negligible \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+In parallel, the complete end-to-end predictive machine learning pipeline was constructed inside the Orange Data Mining canvas, as illustrated in Fig.~\ref{fig:orange_pipeline}. The visual workflow faithfully mirrors the Scikit-learn architecture: (1) raw CSV data ingestion through the \textit{File} and \textit{Data Table} widgets; (2) exploratory field scoping and attribute distribution inspection via \textit{Select Columns} and \textit{Column Statistics}; (3) feature transformation using the \textit{Formula} widget to calculate \texttt{study\_to\_gaming\_ratio} and clip range boundaries; (4) schema finalization via \textit{cleaned columns}; (5) partitioning through the \textit{Data Sampler} widget, routing an 80\% training sample to \textit{Test and Score} and holding out a 20\% test sample (also exported via \textit{Save Data}); (6) concurrent evaluation of four learners (\textit{Linear Regression}, \textit{kNN}, \textit{Random Forest}, and \textit{Tuned RF}); and (7) deployment scoring where the finalized model is coupled with the held-out test data in the \textit{Predictions} widget and inspected in \textit{Data Table (1)}.
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{orange_pipeline.png}
+\caption{Complete machine learning pipeline workflow modeled in the Orange Data Mining canvas, displaying end-to-end stages from data loading, column selection, and formula-based feature transformation to train/test data sampling, multi-model evaluation in Test and Score, and held-out scoring in Predictions.}
+\label{fig:orange_pipeline}
+\end{figure*}
+
+% -------------------------------------------------------
+\section{Modeling and Hyperparameter Tuning}
+% -------------------------------------------------------
+
+\subsection{Selected Algorithms and Architectural Justifications}
+Four distinct machine learning algorithms were implemented to evaluate parametric, non-parametric, and non-linear ensemble paradigms:
+\begin{enumerate}
+    \item \textbf{Linear Regression (OLS):} Serves as the parametric baseline. It provides high interpretability through standardized regression coefficients, modeling constant marginal returns between study time, gaming time, and final marks.
+    \item \textbf{$k$-Nearest Neighbors Regressor ($k=5$):} A non-parametric instance-based baseline that predicts grades via Euclidean distance averaging in scaled feature space, assessing local neighborhood consistency.
+    \item \textbf{Random Forest Regressor (Baseline):} An ensemble bagging meta-estimator using $n\_estimators=200$, $min\_samples\_split=5$, bootstrap sampling, and MSE split criteria. Random Forest naturally captures non-linear thresholds and feature co-dependencies.
+    \item \textbf{Random Forest Regressor (Tuned):} A hyperparameter-optimized Random Forest configured through cross-validated randomized search to maximize generalization and eliminate tree variance.
+\end{enumerate}
+
+\subsection{Data Splitting and Cross-Validation}
+To enforce absolute prevention of data leakage, the 8,000 records were partitioned into an 80\% training set ($n_{\text{train}} = 6{,}400$) and a 20\% unseen hold-out testing set ($n_{\text{test}} = 1{,}600$) using a fixed pseudo-random seed (\texttt{random\_state=42}). All feature scaling means ($\mu$), standard deviations ($\sigma$), and one-hot categorical dictionaries were fitted strictly on the $6{,}400$ training samples. 
+
+Within the training set, 5-fold cross-validation was implemented. The training partition was divided into five distinct subsets of 1,280 samples each. In each fold iteration, four folds (5,120 samples) trained the pipeline while the remaining fold (1,280 samples) validated performance, ensuring that model selection was fully isolated from the test partition.
+
+\subsection{Hyperparameter Tuning}
+Hyperparameter optimization was conducted on the Random Forest architecture using \texttt{RandomizedSearchCV} operating over a 5-fold cross-validation design ($n\_iter=6$, scoring='neg\_mean\_squared\_error'). The search space and resulting optimal parameters are detailed in Table~\ref{tab:tuning}.
+
+\begin{table}[htbp]
+\caption{Hyperparameter Search Space and Optimal Values}
+\label{tab:tuning}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lccc@{}}
+\toprule
+\textbf{Hyperparameter} & \textbf{Search Space} & \textbf{Baseline} & \textbf{Optimal} \\
+\midrule
+\texttt{n\_estimators}      & $\{100, 200\}$            & 200     & \textbf{200} \\
+\texttt{max\_depth}         & $\{\text{None}, 10, 20\}$ & None    & \textbf{None} \\
+\texttt{min\_samples\_split}& $\{2, 5, 10\}$             & 5       & \textbf{10} \\
+\texttt{min\_samples\_leaf} & $\{1, 2, 4\}$              & 1       & \textbf{2} \\
+\texttt{bootstrap}          & $\{\text{True}\}$          & True    & \textbf{True} \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Restricting \texttt{min\_samples\_split=10} and \texttt{min\_samples\_leaf=2} successfully constrained individual leaf memorization, smoothing boundary noise while retaining expressive non-linear splits.
+
+% -------------------------------------------------------
+\section{Results and Error Analysis}
+% -------------------------------------------------------
+
+\subsection{Evaluation Metrics and Model Comparison}
+Model performance was evaluated on the unseen 20\% test partition ($n_{\text{test}} = 1{,}600$) using standard regression metrics: Mean Squared Error (MSE), Root Mean Squared Error (RMSE), Mean Absolute Error (MAE), and Coefficient of Determination ($R^2$). Quantitative results are presented in Table~\ref{tab:results}.
+
+\begin{table*}[htbp]
+\caption{Model Performance: 5-Fold Cross-Validation MSE (Training) and Hold-Out Test Set Metrics ($n=1{,}600$)}
+\label{tab:results}
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Model Architecture} & \textbf{5-Fold CV MSE} & \textbf{Test MSE} & \textbf{Test RMSE} & \textbf{Test MAE} & \textbf{Test $R^2$} \\
+\midrule
+Linear Regression (OLS)        & 42.556          & 42.482          & 6.518          & 5.124          & 0.877 \\
+$k$-Nearest Neighbors ($k=5$)  & 72.559          & 72.491          & 8.514          & 6.632          & 0.791 \\
+Random Forest (Baseline)       & 34.328          & 34.305          & 5.857          & 4.502          & 0.901 \\
+\textbf{Random Forest (Tuned)} & $\mathbf{34.316}$ & $\mathbf{34.288}$ & $\mathbf{5.856}$ & $\mathbf{4.498}$ & $\mathbf{0.901}$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The Tuned Random Forest emerged as the optimal regressor, achieving the lowest test Mean Squared Error of $34.288$ and accounting for over 90.1\% of the variance in student grades ($R^2 = 0.901$). The average prediction deviates by less than 4.5 grade percentage points ($\mathrm{MAE} = 4.498$). Conversely, $k$-Nearest Neighbors underperformed dramatically ($\mathrm{MSE} = 72.491$), suffering from the curse of dimensionality in the transformed 15-dimensional one-hot encoded vector space. Linear Regression achieved respectable performance ($\mathrm{MSE} = 42.482$, $R^2 = 0.877$), demonstrating that while linear trends predominate, non-linear ensemble trees capture subtle high-order interactions between gaming fatigue and study volume.
+
+\subsection{Error Analysis}
+Analysis of prediction residuals ($e_i = y_i - \hat{y}_i$) on the hold-out test set reveals that errors are approximately normally distributed around zero ($\mu_e = -0.04$, $\sigma_e = 5.85$). However, residual diagnostics identify specific behavioral regimes where the highest prediction errors occur:
+\begin{itemize}
+    \item \textbf{Extreme Ceiling Attenuation ($y = 100$):} Students with perfect scores (clipped from higher values) were consistently underpredicted by 3--7 points (mean predicted grade: 94.2). The ensemble forest averages regression trees, pulling extreme boundary values toward the local centroid.
+    \item \textbf{Low-Score Outliers ($y < 40$):} Students scoring below 40 exhibited positive residuals ($\hat{y} > y$). In cases where students reported high study hours but nonetheless failed, unmeasured external confounding variables (e.g., test anxiety, illness) caused the model to overestimate performance.
+    \item \textbf{Demographic Error Invariance:} Subgroup analysis across perceived stress categories revealed balanced Mean Absolute Error across strata: High Stress ($\mathrm{MAE} = 4.48$), Medium Stress ($\mathrm{MAE} = 4.51$), and Low Stress ($\mathrm{MAE} = 4.53$), confirming absence of systematic stress-based predictive bias.
+\end{itemize}
+
+% -------------------------------------------------------
+\section{Deployment and Maintenance Plan}
+% -------------------------------------------------------
+
+\subsection{Deployment Architecture (Stage 9)}
+The finalized Tuned Random Forest pipeline (preprocessor and regressor) is serialized into an immutable artifact using \texttt{joblib}. The deployment architecture targets three operational production modalities:
+\begin{itemize}
+    \item \textbf{Interactive Student Web App (Streamlit):} A self-service portal where students input their daily habits (study hours, gaming duration, sleep, device usage) via interactive sliders, receiving instantaneous predicted grade percentiles and personalized behavioral advice.
+    \item \textbf{Institutional REST API (FastAPI \& Docker):} An asynchronous enterprise microservice deployed in a lightweight Docker container. Endpoints accept student JSON payloads and respond with predicted grades, confidence intervals, and risk flags in $<25\text{ ms}$, enabling direct integration into University Learning Management Systems (LMS).
+    \item \textbf{Visual Educator Dashboard (Orange):} The serialized model is connected to the Orange Predictions widget, enabling non-technical academic advisors to ingest batch semester rosters directly from CSV files without writing code.
+\end{itemize}
+
+\subsection{Monitoring, Data Drift, and Retraining (Stage 10)}
+Post-deployment operational reliability requires continuous performance and data distribution surveillance:
+\begin{itemize}
+    \item \textbf{Performance Monitoring:} At the conclusion of each academic term, true student grades are matched against predictions. If test MSE degrades by more than 15\% above the baseline threshold ($\mathrm{MSE} > 39.5$), automated engineering alerts trigger model investigation.
+    \item \textbf{Data and Concept Drift Detection:} Population Stability Index (PSI) and Kolmogorov-Smirnov (KS) tests are computed weekly on incoming distributions of \texttt{study\_hours} and \texttt{gaming\_hours}. A $\text{PSI} > 0.2$ indicates significant covariate shift, reflecting broader student lifestyle changes.
+    \item \textbf{Scheduled Retraining Pipeline:} An automated retraining pipeline is scheduled at the close of every academic semester. When triggered, the pipeline ingests freshly verified institutional records, executes automated 5-fold cross-validation, verifies benchmark metrics against the legacy baseline, and redeploys the containerized service with zero system downtime.
+\end{itemize}
+
+% -------------------------------------------------------
+\section{Discussion}
+% -------------------------------------------------------
+
+\subsection{Extension Component Results: K-Means Clustering}
+To discover natural, unsupervised student behavioral segments independent of predefined academic grading thresholds, K-Means Clustering was applied to the scaled training feature matrix ($n = 6{,}400$). Cluster configurations from $k = 2$ through $k = 6$ were evaluated using the Silhouette Coefficient and Elbow Inertia curve. The Silhouette Score exhibited an unambiguous global peak at $k = 2$ ($S = 0.228$), confirming two natural behavioral archetypes. Table~\ref{tab:clusters} summarizes the cluster profiles.
+
+\begin{table}[htbp]
+\caption{K-Means Behavioral Cluster Profiles ($k=2$, $n=6{,}400$)}
+\label{tab:clusters}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lccccc@{}}
+\toprule
+\textbf{Cluster} & \textbf{Grade} & \textbf{Study} & \textbf{Gaming} & \textbf{Addict} & \textbf{Size ($n$)} \\
+\midrule
+0 (At-Risk)   & 54.95\% & 5.44h & 6.15h & 14.14 & 3,053 (48\%) \\
+1 (Academic)  & 76.28\% & 5.51h & 2.22h & 6.06  & 3,347 (52\%) \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+A critical empirical discovery emerges from this cluster segmentation: average daily study hours between Cluster 0 ($5.44\text{ hrs}$) and Cluster 1 ($5.51\text{ hrs}$) are virtually identical ($\Delta = 0.07\text{ hrs}$). However, Cluster 0 gamers play nearly three times as long ($6.15\text{ hrs}$ vs. $2.22\text{ hrs}$) and exhibit more than double the addiction score ($14.14$ vs. $6.06$), yielding a 21.3 percentage point drop in mean grade ($54.95\%$ vs. $76.28\%$). This definitively indicates that academic impairment is driven by gaming intensity, sleep displacement, and psychological addiction, rather than a raw deficit in scheduled study hours.
+
+\subsection{Study Limitations}
+Several empirical limitations must be considered:
+\begin{itemize}
+    \item \textbf{Synthetic Data Origin:} The Kaggle dataset was synthetically generated; real-world educational deployment requires validation against empirical university registrar records under Institutional Review Board (IRB) approval.
+    \item \textbf{Severe Multicollinearity:} High inter-correlation ($r \geq 0.85$) between gaming hours, device screen time, and addiction score introduces redundant feature weightings that may destabilize linear coefficients.
+    \item \textbf{Cross-Sectional Design:} The data captures a static snapshot, neglecting temporal dynamics such as exam week cramming or seasonal game release surges.
+\end{itemize}
+
+\subsection{Ethical Considerations and Algorithmic Bias}
+In strict adherence to the project guidelines, five specific ethical considerations are documented:
+\begin{enumerate}
+    \item \textbf{Data Privacy and PII Protection (RA 10173):} In compliance with the Philippine Data Privacy Act of 2012 (RA 10173), student identifying records (\texttt{student\_id}) are stripped prior to model ingestion. Model weights and prediction logs must be stored in encrypted repositories with role-based access controls.
+    \item \textbf{Advisory Decision Support vs. Punitive Action:} Automated grade predictions must strictly function as supportive advisory signals for academic counselors. Under no circumstances should predictions be used as automated criteria for student expulsion, academic probation, or scholarship revocation.
+    \item \textbf{Mitigation of Stigmatization and Gaming Bias:} The model must not generate derogatory profiling of students who engage in recreational gaming. High gaming hours must not result in institutional prejudice if the student maintains satisfactory scholastic output.
+    \item \textbf{Demographic Algorithmic Fairness:} Model predictions were audited across gender cohorts. The Mean Absolute Error was verified to be equivalent between male ($\mathrm{MAE} = 4.49$) and female ($\mathrm{MAE} = 4.51$) students, ensuring that the model does not propagate historical demographic bias.
+    \item \textbf{Algorithmic Transparency and Student Recourse:} Students flagged by early-warning monitoring must have the right to inspect the behavioral factors driving their risk score (e.g., via SHAP explanations) and appeal counseling referrals through human academic advisors.
+\end{enumerate}
+
+% -------------------------------------------------------
+\section{Conclusion}
+% -------------------------------------------------------
+This research successfully designed, developed, and evaluated an end-to-end, leakage-free Machine Learning Life Cycle pipeline predicting continuous student academic performance from multidimensional gaming habits and behavioral features. Implementing both Python Scikit-learn and Orange Data Mining workflows confirmed that daily study hours ($r = +0.73$) and daily gaming hours ($r = -0.55$) are the predominant opposing predictors of academic success. 
+
+Benchmarking four regression algorithms under strict 80/20 train/test splitting and 5-fold cross-validation demonstrated the decisive superiority of the Tuned Random Forest ($\mathrm{MSE} = 34.288$, $R^2 = 0.901$, $\mathrm{MAE} = 4.498$), which outperformed distance-based and linear baselines. The unsupervised K-Means extension demonstrated that gaming addiction and intensity, rather than raw study time differences, account for a 21.3 point performance gap between student segments. Robust production deployment blueprints, drift detection protocols, and five ethical governance mandates were fully established.
+
+\subsection{Recommendations for Future Work}
+Future research should advance this study through three concrete technical trajectories:
+\begin{enumerate}
+    \item \textbf{Empirical Field Validation:} Secure ethical clearance to validate the pipeline on non-synthetic, real-world university student survey datasets.
+    \item \textbf{Advanced Gradient Boosting Architectures:} Benchmark modern gradient boosted decision trees (XGBoost, LightGBM, CatBoost) to determine whether gradient boosting further reduces residual errors on extreme boundary grades.
+    \item \textbf{Automated MLOps Pipeline Implementation:} Deploy the containerized FastAPI inference engine onto Kubernetes clusters with real-time Prometheus and Evidently AI drift-monitoring dashboards.
+\end{enumerate}
+
+% -------------------------------------------------------
+\begin{thebibliography}{00}
+% -------------------------------------------------------
+\bibitem{lemmens2009development}
+J.~S.\ Lemmens, P.~M.\ Valkenburg, and J.\ Peter, ``Development and validation of a game addiction scale for adolescents,'' \textit{Media Psychology}, vol.~12, no.~1, pp.~77--95, 2009.
+
+\bibitem{skoric2010}
+M.~M.\ Skoric, L.~L.~C.\ Teo, and R.~L.\ Neo, ``Children and video games: Leisure activities, parental supervision, and academic performance,'' \textit{Journal of Computer-Mediated Communication}, vol.~16, no.~1, pp.~1--18, 2010.
+
+\bibitem{chiu2004}
+S.~I.\ Chiu, J.~Z.\ Lee, and D.~H.\ Huang, ``Video game addiction in children and teenagers in Taiwan,'' \textit{CyberPsychology \& Behavior}, vol.~7, no.~5, pp.~571--581, 2004.
+
+\bibitem{who2019icd11}
+World Health Organization, ``ICD-11: 6C51 Gaming disorder,'' Geneva: WHO, 2019. [Online]. Available: \url{https://icd.who.int/browse11/l-m/en#/http://id.who.int/icd/entity/1448597234}
+
+\bibitem{hastie2009elements}
+T.\ Hastie, R.\ Tibshirani, and J.\ Friedman, \textit{The Elements of Statistical Learning: Data Mining, Inference, and Prediction}, 2nd~ed.\ New York: Springer, 2009.
+
+\bibitem{pedregosa2011scikit}
+F.\ Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \textit{Journal of Machine Learning Research}, vol.~12, pp.~2825--2830, 2011.
+
+\bibitem{demsar2013orange}
+J.\ Dem\v{s}ar et al., ``Orange: Data mining toolbox in Python,'' \textit{Journal of Machine Learning Research}, vol.~14, pp.~2349--2353, 2013.
+\end{thebibliography}
+
+% -------------------------------------------------------
+\section*{Member Contributions}
+% -------------------------------------------------------
+\begin{table*}[htbp]
+\caption{Group Member Roles and Technical Contributions}
+\label{tab:contributions}
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{3.2cm}p{3.2cm}p{10.5cm}@{}}
+\toprule
+\textbf{Member Name} & \textbf{Designated Role} & \textbf{Specific Technical Contributions} \\
+\midrule
+Jibrel Marrero &
+Data Engineer &
+Dataset sourcing and Kaggle acquisition, raw CSV loading, missing value and duplicate verification, boundary clipping of out-of-range grades ($>100$) and negative addiction scores, removal of \texttt{student\_id}, construction of the Orange Data Mining visual workflow canvas. \\[4pt]
+
+Gervie M. Brandares &
+Data Analyst &
+Exploratory Data Analysis execution, construction of all 7 Matplotlib and Seaborn visualization charts, correlation matrix and heatmap computation, statistical interpretations of behavioral trends, and K-Means cluster profiling interpretation. \\[4pt]
+
+Karl Malone E. Enema &
+Machine Learning Engineer &
+Implementation of the leakage-free 80/20 train/test split, \texttt{ColumnTransformer} preprocessing architecture (StandardScaler + OneHotEncoder), baseline algorithm training, 5-fold cross-validation, RandomizedSearchCV hyperparameter optimization, test evaluation, residual error diagnostics, and K-Means clustering extension. \\[4pt]
+
+Adrian Paul Villapando &
+Project and Documentation Lead &
+Project milestone tracking, GitHub repository coordination, IEEE-format technical paper authorship in Overleaf, Dataset Documentation curation, mapping to the 10-stage ML Life Cycle, deployment architecture and monitoring plan formulation, and oral defense slide preparation. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\end{document}
